@@ -1,6 +1,6 @@
 # AMEA shadcn/ui implementation plan
 
-Implement the [approved design](design.md) in Twig, Bootstrap, CSS, and vanilla JavaScript. Use an isolated worktree and leave the work uncommitted. Retain French content, routes, permissions, form contracts, and theme behavior.
+Implement the [approved design](design.md) in Twig, Bootstrap, CSS, and vanilla JavaScript. Use an isolated worktree and follow the repository’s commit and push rules. Retain French content, routes, permissions, form contracts, and theme behavior.
 
 - [x] Add licensed Inter variable WOFF2 assets. Load one shared font stylesheet through the existing Twig `asset()` function for both applications and the export preview. Load it before application styles and use `font-display: swap` with a system fallback.
 - [x] Adapt staff styling in `assets/css/admin.css`, retaining the tokens consumed by staff modules. Set restrained surface and border colors in both themes, map primary actions to the existing staff brand, and style Bootstrap buttons, forms, cards, tables, pagination, tabs, dialogs, dropdowns, and alerts. Update the shell and dashboard styling using the existing drawer, route, chart, and permission behavior.

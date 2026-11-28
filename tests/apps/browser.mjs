@@ -101,6 +101,8 @@ try {
             && getComputedStyle(document.body).fontFamily.startsWith('Inter');
     })()`;
     await check(usesInter, 'public registration loads and uses self-hosted Inter');
+    await check("getComputedStyle(document.querySelector('.public-form-page h1.h2')).fontWeight === '800'",
+        'public registration retains the primary heading weight with Bootstrap sizing');
     await navigate(staff+'/login.php');
     await check("!!document.querySelector('[name=username]')", 'staff HTTPS login renders');
     await check(usesInter, 'staff sign-in loads and uses self-hosted Inter');
@@ -112,12 +114,12 @@ try {
     })`, 'mobile staff login fields have comfortable touch targets and readable text');
     await viewport(1440);
     await check(`(() => {
-        const menu = [...document.querySelectorAll('.landing-header nav a')].map(a => a.href);
-        const footer = [...document.querySelectorAll('.landing-links a')].map(a => a.href);
+        const menu = [...document.querySelectorAll('.staff-auth-nav a')].map(a => a.href);
+        const footer = [...document.querySelectorAll('.staff-auth-footer a')].map(a => a.href);
         return JSON.stringify(menu) === JSON.stringify([${JSON.stringify(base + '/')}])
             && JSON.stringify(footer) === JSON.stringify([${JSON.stringify(base + '/register.php')}, ${JSON.stringify(base + '/')}]);
     })()`, 'login keeps the existing menu and footer destinations');
-    await evaluate("document.querySelector('.landing-header-login').focus()");
+    await evaluate(`document.querySelector('.staff-auth-header a[href="#username"]').focus()`);
     await key('keyDown', 'Enter', 'Enter', 13);
     await key('keyUp', 'Enter', 'Enter', 13);
     await check("document.activeElement.id === 'username'", 'sign-in shortcut focuses the real username input');
@@ -133,8 +135,11 @@ try {
     const sent=await evaluate("fetch('/login.php').then(r=>r.text()).then(t=>t.includes('Connexion Administration'))");
     assert(sent);console.log('PASS browser: public session does not authenticate staff');
     await evaluate("document.querySelector('[name=username]').value='expired';document.querySelector('[name=password]').value='Fixture-password-123!';document.querySelector('form').submit()");
-    for(let i=0;i<100;i++){await wait(100);if(await evaluate("document.body?.innerText.includes('Tableau de bord')"))break;}
-    await check("document.body?.innerText.includes('Tableau de bord')", 'real browser staff login succeeds');
+    const dashboardReady = "location.pathname === '/dashboard.php' && document.readyState === 'complete'";
+    for (let attempt = 0; attempt < 100 && !await evaluate(dashboardReady); attempt++) {
+        await wait(100);
+    }
+    await check(dashboardReady, 'real browser staff login succeeds and dashboard scripts are ready');
     await qualifyLayout('staff-dashboard', [1, 2, 4, 4]);
     await check("[...document.querySelectorAll('[data-dashboard-chart]')].length === 3 && [...document.querySelectorAll('[data-dashboard-chart]')].every(canvas => Chart.getChart(canvas) && !canvas.parentElement.hidden)", 'all three charts render with synthetic database data');
     const palette = "Chart.getChart(document.querySelector('[data-dashboard-chart=schools]')).data.datasets[0].backgroundColor[0]";

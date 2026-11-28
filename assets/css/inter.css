@@ -39,3 +39,14 @@
     --amea-title-size: clamp(2.25rem, 4vw, 3rem);
     --amea-title-leading: clamp(2.5rem, 4vw, 3rem);
 }
+
+:where(.public-site) h1,
+:where(.public-site) .public-form-page h1:is(.h2, .h3),
+.journal-article h1 {
+    margin: 1.25rem 0 1.5rem;
+    font-family: inherit;
+    font-size: var(--amea-title-size);
+    line-height: var(--amea-title-leading);
+    font-weight: 800;
+    letter-spacing: -.025em;
+}

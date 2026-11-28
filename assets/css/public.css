@@ -75,17 +75,9 @@ img {
 p {
     margin:0 0 1.25rem;
 }
-h1,h2,h3,h4,h5,h6 {
-    letter-spacing:-.025em;
-}
 h2,h3,h4,h5,h6 {
     font-weight:600;
-}
-h1 {
-    font-size:var(--amea-title-size);
-    line-height:var(--amea-title-leading);
-    font-weight:800;
-    margin:1.25rem 0 1.5rem;
+    letter-spacing:-.025em;
 }
 h2,.public-form-page h1.h2 {
     font-size:1.875rem;

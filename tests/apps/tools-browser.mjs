@@ -45,6 +45,14 @@ try {
         await check("document.querySelector('main') !== null && !document.body.innerText.includes('Fatal error')", 'authorized existing staff tool '+route);
     }
     await navigate(staff+'/users.php');
+    await check("typeof window.Swal?.fire === 'function'", 'staff tools load SweetAlert');
+    const confirmationColor = await evaluate(`(() => {
+        Swal.fire({text: 'Confirmation', confirmButtonColor: '#CE1126'});
+        const color = getComputedStyle(Swal.getConfirmButton()).backgroundColor;
+        Swal.close();
+        return color;
+    })()`);
+    assert.equal(confirmationColor, 'rgb(206, 17, 38)', 'destructive confirmations retain their configured color');
     const editUser = await evaluate("document.querySelector('a[href^=\"edit-user.php?id=\"]').href");
     await navigate(editUser);
     await check("!!document.querySelector('.staff-main form')", 'staff account edit renders its form in the shared staff layout');
@@ -161,7 +169,11 @@ try {
     const articleTypography = `(() => {
         const heading = getComputedStyle(document.querySelector('.journal-article h1'));
         const summary = getComputedStyle(document.querySelector('.journal-summary'));
-        return [heading.fontFamily, heading.fontSize, heading.fontWeight, heading.lineHeight, summary.fontSize, summary.lineHeight];
+        return [
+            heading.fontFamily, heading.fontSize, heading.fontWeight, heading.lineHeight,
+            heading.letterSpacing, heading.marginBlockStart, heading.marginBlockEnd,
+            summary.fontSize, summary.lineHeight,
+        ];
     })()`;
     const publicTypography = await evaluate(articleTypography);
     assert(publicTypography[0].startsWith('Inter') && publicTypography[2] === '800', 'public article applies the approved heading hierarchy');

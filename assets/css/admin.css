@@ -542,8 +542,8 @@ body.admin-app .nav-tabs .nav-link.active {
 }
 
 :is(body.admin-app, body.staff-auth) .swal2-styled.swal2-confirm {
-    background-color: var(--admin-primary);
-    color: #fff;
+    --swal2-confirm-button-background-color: var(--admin-primary);
+    --swal2-confirm-button-color: #fff;
 }
 
 :is(body.admin-app, body.staff-auth) .swal2-styled.swal2-cancel {
