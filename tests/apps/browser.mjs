@@ -103,6 +103,10 @@ try {
     await check(usesInter, 'public registration loads and uses self-hosted Inter');
     await check("getComputedStyle(document.querySelector('.public-form-page h1.h2')).fontWeight === '800'",
         'public registration retains the primary heading weight with Bootstrap sizing');
+    await check(`(() => {
+        const heading = getComputedStyle(document.querySelector('.footer-grid #contact h2'));
+        return Math.abs(parseFloat(heading.letterSpacing) / parseFloat(heading.fontSize) + .025) < .001;
+    })()`, 'public Contact heading uses the shared tightened tracking');
     await navigate(staff+'/login.php');
     await check("!!document.querySelector('[name=username]')", 'staff HTTPS login renders');
     await check(usesInter, 'staff sign-in loads and uses self-hosted Inter');
@@ -119,11 +123,15 @@ try {
         return JSON.stringify(menu) === JSON.stringify([${JSON.stringify(base + '/')}])
             && JSON.stringify(footer) === JSON.stringify([${JSON.stringify(base + '/register.php')}, ${JSON.stringify(base + '/')}]);
     })()`, 'login keeps the existing menu and footer destinations');
-    await evaluate(`document.querySelector('.staff-auth-header a[href="#username"]').focus()`);
-    await key('keyDown', 'Enter', 'Enter', 13);
-    await key('keyUp', 'Enter', 'Enter', 13);
-    await check("document.activeElement.id === 'username'", 'sign-in shortcut focuses the real username input');
-    await evaluate("document.activeElement.blur(); history.replaceState(null, '', '/login.php'); window.scrollTo(0, 0)");
+    for (const [area, width] of [['header', 1440], ['intro', 390]]) {
+        await viewport(width);
+        await evaluate(`document.querySelector('.staff-auth-${area} a[href="#username"]').focus()`);
+        await key('keyDown', 'Enter', 'Enter', 13);
+        await key('keyUp', 'Enter', 'Enter', 13);
+        await check("document.activeElement.id === 'username'", area + ' sign-in shortcut focuses the username input');
+        await evaluate("document.activeElement.blur(); history.replaceState(null, '', '/login.php'); window.scrollTo(0, 0)");
+    }
+    await viewport(1440);
     await check("document.querySelector('#username').autocomplete === 'username' && document.querySelector('#password').autocomplete === 'current-password'", 'login exposes password manager metadata');
     const {cookies}=await cdp('Network.getAllCookies');
     const publicCookie=cookies.find(c=>c.name==='AMEA_PUBLIC');
