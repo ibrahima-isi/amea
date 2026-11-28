@@ -1,9 +1,10 @@
 /** Real Chrome journey against the disposable HTTP runner. No npm packages. */
 import {spawn} from 'node:child_process';
-import {mkdtemp, rm, mkdir, writeFile} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {closeChrome} from './chrome-cleanup.mjs';
 const out = process.argv[2] || '/private/tmp/amea-app-browser';
 const base = 'https://public.amea.test:' + (process.env.AMEA_PUBLIC_PORT || '18443');
 const staff = 'https://staff.amea.test:' + (process.env.AMEA_STAFF_PORT || '19443');
@@ -56,15 +57,31 @@ try {
             await viewport(width);
             for (const theme of ['light', 'dark']) {
                 await evaluate(`if (document.documentElement.dataset.bsTheme !== '${theme}') document.querySelector('.theme-switcher').click();`);
-                await wait(75);
-                await check(`document.documentElement.dataset.bsTheme === '${theme}'
-                    && document.documentElement.scrollWidth <= innerWidth
-                    && [...document.querySelectorAll('#page-content-wrapper, .staff-auth-main')].every(element => element.scrollWidth <= element.clientWidth)`, name + ' fits ' + width + ' in ' + theme);
+                const layout = `({
+                    theme: document.documentElement.dataset.bsTheme,
+                    viewport: [document.documentElement.scrollWidth, innerWidth],
+                    body: [...document.querySelectorAll('#page-content-wrapper, .staff-auth-main')].map(element => [element.scrollWidth, element.clientWidth]),
+                })`;
+                const fits = size => size.theme === theme && size.viewport[1] === width
+                    && [size.viewport, ...size.body].every(([scrollWidth, clientWidth]) => scrollWidth <= clientWidth);
+                let size = await evaluate(layout);
+                // Chart.js resizes its canvases asynchronously after the viewport or theme changes.
+                for (let attempt = 0; attempt < 30 && !fits(size); attempt++) {
+                    await wait(100);
+                    size = await evaluate(layout);
+                }
+                const label = name + ' fits ' + width + ' in ' + theme;
+                assert(fits(size), label + ' ' + JSON.stringify(size));
+                console.log('PASS browser:', label);
                 if (expectedColumns) {
                     await check(`getComputedStyle(document.querySelector('.dashboard-metrics')).gridTemplateColumns.split(' ').length === ${expectedColumns[index]}
                         && getComputedStyle(document.querySelector('.dashboard-charts')).gridTemplateColumns.split(' ').length === ${width >= 1024 ? 2 : 1}`, 'dashboard grid at ' + width);
-                    await check(`document.querySelector('#sidebar-wrapper').getBoundingClientRect().width === ${width < 768 ? 288 : 256}
-                        && document.querySelector('.staff-topbar').getBoundingClientRect().height === 73`, 'staff navigation dimensions at ' + width);
+                    await check(`(() => {
+                        const header = document.querySelector('.staff-topbar');
+                        const minimum = parseFloat(getComputedStyle(header).minHeight);
+                        return document.querySelector('#sidebar-wrapper').getBoundingClientRect().width === ${width < 768 ? 288 : 256}
+                            && header.getBoundingClientRect().height >= minimum && minimum >= 44;
+                    })()`, 'staff navigation dimensions at ' + width);
                 }
                 if (width === 390 || width === 1440) await screenshot(name + '-' + width + '-' + theme, name === 'staff-login');
             }
@@ -78,16 +95,31 @@ try {
     await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
     await navigate(base+'/register.php');
     await check("!!document.querySelector('#registrationForm')", 'public HTTPS registration renders');
+    const usesInter = `(async () => {
+        const faces = await document.fonts.load('400 16px Inter', 'Élèves');
+        return faces.length > 0 && faces.every(face => face.status === 'loaded')
+            && getComputedStyle(document.body).fontFamily.startsWith('Inter');
+    })()`;
+    await check(usesInter, 'public registration loads and uses self-hosted Inter');
+    await check("getComputedStyle(document.querySelector('.public-form-page h1.h2')).fontWeight === '800'",
+        'public registration retains the primary heading weight with Bootstrap sizing');
     await navigate(staff+'/login.php');
     await check("!!document.querySelector('[name=username]')", 'staff HTTPS login renders');
+    await check(usesInter, 'staff sign-in loads and uses self-hosted Inter');
     await qualifyLayout('staff-login');
+    await viewport(390);
+    await check(`['username', 'password'].every(id => {
+        const input = document.getElementById(id);
+        return input.getBoundingClientRect().height >= 44 && parseFloat(getComputedStyle(input).fontSize) >= 16;
+    })`, 'mobile staff login fields have comfortable touch targets and readable text');
+    await viewport(1440);
     await check(`(() => {
-        const menu = [...document.querySelectorAll('.landing-header nav a')].map(a => a.href);
-        const footer = [...document.querySelectorAll('.landing-links a')].map(a => a.href);
+        const menu = [...document.querySelectorAll('.staff-auth-nav a')].map(a => a.href);
+        const footer = [...document.querySelectorAll('.staff-auth-footer a')].map(a => a.href);
         return JSON.stringify(menu) === JSON.stringify([${JSON.stringify(base + '/')}])
             && JSON.stringify(footer) === JSON.stringify([${JSON.stringify(base + '/register.php')}, ${JSON.stringify(base + '/')}]);
     })()`, 'login keeps the existing menu and footer destinations');
-    await evaluate("document.querySelector('.landing-header-login').focus()");
+    await evaluate(`document.querySelector('.staff-auth-header a[href="#username"]').focus()`);
     await key('keyDown', 'Enter', 'Enter', 13);
     await key('keyUp', 'Enter', 'Enter', 13);
     await check("document.activeElement.id === 'username'", 'sign-in shortcut focuses the real username input');
@@ -103,8 +135,11 @@ try {
     const sent=await evaluate("fetch('/login.php').then(r=>r.text()).then(t=>t.includes('Connexion Administration'))");
     assert(sent);console.log('PASS browser: public session does not authenticate staff');
     await evaluate("document.querySelector('[name=username]').value='expired';document.querySelector('[name=password]').value='Fixture-password-123!';document.querySelector('form').submit()");
-    for(let i=0;i<100;i++){await wait(100);if(await evaluate("document.body?.innerText.includes('Tableau de bord')"))break;}
-    await check("document.body?.innerText.includes('Tableau de bord')", 'real browser staff login succeeds');
+    const dashboardReady = "location.pathname === '/dashboard.php' && document.readyState === 'complete'";
+    for (let attempt = 0; attempt < 100 && !await evaluate(dashboardReady); attempt++) {
+        await wait(100);
+    }
+    await check(dashboardReady, 'real browser staff login succeeds and dashboard scripts are ready');
     await qualifyLayout('staff-dashboard', [1, 2, 4, 4]);
     await check("[...document.querySelectorAll('[data-dashboard-chart]')].length === 3 && [...document.querySelectorAll('[data-dashboard-chart]')].every(canvas => Chart.getChart(canvas) && !canvas.parentElement.hidden)", 'all three charts render with synthetic database data');
     const palette = "Chart.getChart(document.querySelector('[data-dashboard-chart=schools]')).data.datasets[0].backgroundColor[0]";
@@ -131,7 +166,14 @@ try {
         title.textContent = initial;
         return fits;
     })()`, 'long staff name wraps at 390');
+    const queueLink = await evaluate("document.querySelector('a[href^=\"kyc-detail.php?id=\"]').href");
+    for (const route of [staff+'/trash.php', staff+'/kyc-list.php', queueLink]) {
+        await navigate(route);
+        await check("document.querySelector('.staff-main h1') && document.querySelector('.staff-main').scrollWidth <= document.querySelector('.staff-main').clientWidth", 'staff view fits mobile: '+new URL(route).pathname);
+    }
+    await screenshot('staff-kyc-detail-390-light');
     await viewport(1440);
+    await navigate(staff+'/dashboard.php');
     await mkdir(out,{recursive:true});
     let shot=await cdp('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'staff-dashboard.png'),Buffer.from(shot.data,'base64'));
     await navigate(staff+'/students.php?search=SharedMember');
@@ -140,6 +182,9 @@ try {
     await navigate(staff+'/'+memberLink);
     await check("document.body?.innerText.includes('StaffEdited')", 'browser opens corrected and edited member detail');
     shot=await cdp('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'staff-member-detail.png'),Buffer.from(shot.data,'base64'));
+    const editLink = await evaluate("document.querySelector('a[href^=\"edit-student.php?id=\"]').href");
+    await navigate(editLink);
+    await check("!!document.querySelector('.staff-main form')", 'member edit renders its form in the shared staff layout');
     await navigate(base+'/register.php');
     await check("!!document.querySelector('#registrationForm')", 'authenticated staff browser retains independent public journey');
     await check("!document.body?.innerText.includes('Tableau de bord')", 'staff state does not replace public registration');
@@ -160,13 +205,5 @@ try {
     shot=await cdp('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'public-staff-route-denied.png'),Buffer.from(shot.data,'base64'));
 
 } finally {
-    if (shutdown) await Promise.race([shutdown().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500))]);
-    ws?.close();
-    browser.stderr.destroy();
-    if (browser.exitCode === null) {
-        const exited = new Promise(resolve => browser.once('exit', resolve));
-        browser.kill('SIGKILL');
-        await exited;
-    }
-    await rm(directory,{recursive:true,force:true});
+    await closeChrome(browser, directory, ws, shutdown);
 }

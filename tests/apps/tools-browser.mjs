@@ -1,9 +1,10 @@
 /** Real Chrome journey against the disposable HTTP runner. No npm packages. */
 import {spawn} from 'node:child_process';
-import {mkdtemp, rm, mkdir, writeFile} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {closeChrome} from './chrome-cleanup.mjs';
 const out = process.argv[2] || '/private/tmp/amea-app-browser';
 const base = 'https://public.amea.test:' + (process.env.AMEA_PUBLIC_PORT || '18443');
 const staff = 'https://staff.amea.test:' + (process.env.AMEA_STAFF_PORT || '19443');
@@ -43,6 +44,18 @@ try {
         await navigate(staff+'/'+route);
         await check("document.querySelector('main') !== null && !document.body.innerText.includes('Fatal error')", 'authorized existing staff tool '+route);
     }
+    await navigate(staff+'/users.php');
+    await check("typeof window.Swal?.fire === 'function'", 'staff tools load SweetAlert');
+    const confirmationColor = await evaluate(`(() => {
+        Swal.fire({text: 'Confirmation', confirmButtonColor: '#CE1126'});
+        const color = getComputedStyle(Swal.getConfirmButton()).backgroundColor;
+        Swal.close();
+        return color;
+    })()`);
+    assert.equal(confirmationColor, 'rgb(206, 17, 38)', 'destructive confirmations retain their configured color');
+    const editUser = await evaluate("document.querySelector('a[href^=\"edit-user.php?id=\"]').href");
+    await navigate(editUser);
+    await check("!!document.querySelector('.staff-main form')", 'staff account edit renders its form in the shared staff layout');
     const pressEnter = async () => {
         const key = {key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13};
         await cdp('Input.dispatchKeyEvent', {...key, type: 'keyDown', text: '\r'});
@@ -153,6 +166,17 @@ try {
     const preview = await evaluate("document.querySelector('a[href*=\"journal-preview.php\"]').href");
     const publicArticle = await evaluate("document.querySelector('a[href*=\"journal-article.php\"]').href");
     await navigate(publicArticle);
+    const articleTypography = `(() => {
+        const heading = getComputedStyle(document.querySelector('.journal-article h1'));
+        const summary = getComputedStyle(document.querySelector('.journal-summary'));
+        return [
+            heading.fontFamily, heading.fontSize, heading.fontWeight, heading.lineHeight,
+            heading.letterSpacing, heading.marginBlockStart, heading.marginBlockEnd,
+            summary.fontSize, summary.lineHeight,
+        ];
+    })()`;
+    const publicTypography = await evaluate(articleTypography);
+    assert(publicTypography[0].startsWith('Inter') && publicTypography[2] === '800', 'public article applies the approved heading hierarchy');
     await check("[...document.images].some(image=>image.src.includes('journal-cover.php') && image.complete && image.naturalWidth>0)", 'published private-storage cover loads in actual browser');
     const coverUrl = await evaluate("[...document.images].find(image=>image.src.includes('journal-cover.php')).src");
     shot=await cdp('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'journal-published-cover.png'),Buffer.from(shot.data,'base64'));
@@ -162,6 +186,7 @@ try {
     await navigate(base+'/journal.php');
     assert.equal(await evaluate("fetch("+JSON.stringify(coverUrl)+").then(response=>response.status)"),404,'withdrawn cover denied after successful browser image read');
     await navigate(preview);
+    assert.deepEqual(await evaluate(articleTypography), publicTypography, 'staff preview matches the public article typography');
     await check("[...document.images].some(image=>image.src.includes('journal-preview-cover.php') && image.complete && image.naturalWidth>0)", 'withdrawn draft cover loads only through authorized staff preview');
     shot=await cdp('Page.captureScreenshot',{format:'png'});await writeFile(path.join(out,'journal-withdrawn-staff-preview.png'),Buffer.from(shot.data,'base64'));
     await navigate(editor);
@@ -171,13 +196,5 @@ try {
     await check("[...document.images].some(image=>image.src.includes('journal-cover.php') && image.complete && image.naturalWidth>0)", 'republished cover becomes readable again');
 
 } finally {
-    if (shutdown) await Promise.race([shutdown().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500))]);
-    ws?.close();
-    browser.stderr.destroy();
-    if (browser.exitCode === null) {
-        const exited = new Promise(resolve => browser.once('exit', resolve));
-        browser.kill('SIGKILL');
-        await exited;
-    }
-    await rm(directory,{recursive:true,force:true});
+    await closeChrome(browser, directory, ws, shutdown);
 }
