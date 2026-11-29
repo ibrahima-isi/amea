@@ -61,12 +61,15 @@ Keep GitHub's default branch set to `main`. Its ruleset must require PRs and the
 
 ### Push workflow
 
-Treat a request to `push` as authorization for this sequence. Apply any explicit user exceptions to the affected steps.
+Whenever the user mentions `push`, consult all four steps below. A request to push, standalone or within a longer instruction, authorizes the full sequence. For a question, quotation, or instruction about the workflow itself, answer or edit as requested. Execute publication only when the user asks for it. Honor explicit exceptions at the affected step.
+
+On every push request, account for each step in order, including when the checkout is clean, the branch is already pushed, or the PR has merged.
 
 1. If the task has a spec, ensure completed acceptance-criteria checkboxes in each ticket (`issues/<NN>-<slug>.md`) and completed ticket checkboxes in `.scratch/<feature-slug>/completion.md` are checked off.
 2. If uncommitted task changes remain, commit them with signed commits. Use the `pr` skill to prepare the PR, push the task branch to `origin`, and open a PR to `main` (or update the existing open PR for the branch).
 3. Verify that the open PR points to the pushed tip and that removing the local checkout would lose no work. Remove the isolated worktree and local branch created for this task. Keep the remote branch available for the PR and preserve any pre-existing branches and worktrees.
-4. Report the PR link, changes, validation results, and any cleanup still pending.
+   If the PR already merged, identify the task PR on GitHub, verify its recorded head covers the task tip and its merge commit is reachable from remote `main`, then inspect the local worktree and branch inventory. If evidence is missing, report exactly which check remains unverified and preserve any affected checkout.
+4. Report the outcome of all four steps, including the PR link and verified head, changes, validation results, and cleanup performed or pending. Give a concrete reason for each inapplicable step.
 
 Merging and production deployment require separate explicit authorization.
 
