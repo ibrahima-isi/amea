@@ -6,6 +6,12 @@ use Amea\Core\StaffNavigation;
 
 class AuthController extends BaseController
 {
+    public function __construct()
+    {
+        // Read flash messages when rendering, after the login attempt sets them.
+        parent::__construct(deferView: true);
+    }
+
     public function login(): void
     {
         $staffApplication = defined('AMEA_APP') && AMEA_APP === 'staff';

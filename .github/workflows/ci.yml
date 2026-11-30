@@ -118,6 +118,7 @@ jobs:
         run: |
           python3 tests/http/split-routes.py
           python3 tests/http/baseline.py
+          python3 tests/http/staff-login.py
           python3 tests/http/tokens.py
           python3 tests/http/internals.py
           python3 tests/http/permissions.py

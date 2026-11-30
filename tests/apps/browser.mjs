@@ -60,7 +60,7 @@ try {
                 const layout = `({
                     theme: document.documentElement.dataset.bsTheme,
                     viewport: [document.documentElement.scrollWidth, innerWidth],
-                    body: [...document.querySelectorAll('#page-content-wrapper, .staff-auth-main')].map(element => [element.scrollWidth, element.clientWidth]),
+                    body: [...document.querySelectorAll('#page-content-wrapper, .staff-auth-main, .landing-hero')].map(element => [element.scrollWidth, element.clientWidth]),
                 })`;
                 const fits = size => size.theme === theme && size.viewport[1] === width
                     && [size.viewport, ...size.body].every(([scrollWidth, clientWidth]) => scrollWidth <= clientWidth);
@@ -109,7 +109,7 @@ try {
     })()`, 'public Contact heading uses the shared tightened tracking');
     await navigate(staff+'/login.php');
     await check("!!document.querySelector('[name=username]')", 'staff HTTPS login renders');
-    await check(usesInter, 'staff sign-in loads and uses self-hosted Inter');
+    await check("!!document.querySelector('.landing-laptop[aria-hidden=true]') && getComputedStyle(document.body).fontFamily.startsWith('Manrope')", 'staff sign-in retains the staging illustration and typography');
     await qualifyLayout('staff-login');
     await viewport(390);
     await check(`['username', 'password'].every(id => {
@@ -118,14 +118,14 @@ try {
     })`, 'mobile staff login fields have comfortable touch targets and readable text');
     await viewport(1440);
     await check(`(() => {
-        const menu = [...document.querySelectorAll('.staff-auth-nav a')].map(a => a.href);
-        const footer = [...document.querySelectorAll('.staff-auth-footer a')].map(a => a.href);
+        const menu = [...document.querySelectorAll('.landing-header nav a')].map(a => a.href);
+        const footer = [...document.querySelectorAll('.landing-links a')].map(a => a.href);
         return JSON.stringify(menu) === JSON.stringify([${JSON.stringify(base + '/')}])
             && JSON.stringify(footer) === JSON.stringify([${JSON.stringify(base + '/register.php')}, ${JSON.stringify(base + '/')}]);
     })()`, 'login keeps the existing menu and footer destinations');
     for (const [area, width] of [['header', 1440], ['intro', 390]]) {
         await viewport(width);
-        await evaluate(`document.querySelector('.staff-auth-${area} a[href="#username"]').focus()`);
+        await evaluate(`document.querySelector('.landing-${area} a[href="#username"]').focus()`);
         await key('keyDown', 'Enter', 'Enter', 13);
         await key('keyUp', 'Enter', 'Enter', 13);
         await check("document.activeElement.id === 'username'", area + ' sign-in shortcut focuses the username input');
