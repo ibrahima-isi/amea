@@ -1,3 +1,0 @@
-- [x] [01 — Refresh the Administration](issues/01-refresh-administration.md)
-- [x] [02 — Refresh public typography](issues/02-refresh-public-typography.md)
-- [x] [03 — Qualify the interface refresh](issues/03-qualify-interface-refresh.md)

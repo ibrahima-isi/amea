@@ -137,7 +137,7 @@ All account capabilities below were verified on the assigned Stellar account in 
 
 ## 5. Remaining verification and operator approval
 
-- Observe the next scheduled 03:00 Dakar run (`2026-11-28T03:00Z`) and verify that its restore proof precedes the trash worker. The manual backup and isolated restore qualified the procedure, and continuous 5-minute mail and hourly pending-upload ticks are verified. The first scheduled run and its production purge gate remain unobserved until `2026-11-28T03:00Z`.
+- **2026-12-03 operator confirmation:** Live `~/amea-prod/backups` inspection on Stellar confirmed continuous scheduled daily captures and 7-point rotation (`point-20261127T042936Z`, `point-20261128T014706Z`, `point-20261129T030030Z`, `point-20261130T030032Z`, `point-20261201T030036Z`, `point-20261202T030040Z`, `point-20261203T030016Z`, and `latest.json`), closing the remaining post-cutover verification.
 
 For future production transitions, record operator approval before starting live file copy, database import, or DNS changes. Identify the source revision and inventory, the destination resources and release, the maintenance window, the backup cadence, and the rollback contact.
 
