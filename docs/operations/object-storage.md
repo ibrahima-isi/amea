@@ -2,7 +2,7 @@
 
 The shared `Amea\Storage\Storage` boundary provides reads, conditional writes, metadata, idempotent deletion, retry-safe copies and paginated listing. `Container::storage()` caches the environment-selected backend. `Container::setStorage()` supports isolated fixtures and `Container::reset()` clears the storage and PDO references.
 
-Ticket 01 supplies this foundation. Application integration, inventory and migration follow the feature's implementation tickets. Production cutover requires its own explicit approval and verified migration evidence.
+The `Amea\Storage` layer provides portable local and S3-compatible object storage backends, member document lifecycle management, public media integration, and verified migration tooling. Production cutover requires its own explicit approval and verified migration evidence.
 
 ## Configuration
 
@@ -137,7 +137,7 @@ external-storage failures.
 
 ## Private migration commands
 
-Ticket 04 provides `scripts/storage-migrate.php`. Its commands operate on explicitly
+`scripts/storage-migrate.php` provides inventory, migration, and verification commands. Its commands operate on explicitly
 selected configuration and private evidence. Initial inventory reads the source,
 database and existing PHP session files. It creates its manifest and writer-lock
 file in the selected evidence directory. Local inventory bypasses the backend's
