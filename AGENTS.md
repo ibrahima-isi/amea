@@ -13,7 +13,7 @@ Keep replies concise and use the conversation's language. Use interactive input 
 AMEA manages AEESGS membership for Guinean pupils, students, and interns in Senegal. The interface is French. The stack uses PHP 8.5, MariaDB/MySQL, Bootstrap 5, vanilla JavaScript, Tagify, Twig, AWS S3 SDK (Cloudflare R2 / S3-compatible storage), Doctrine Migrations, and PHPMailer via Brevo SMTP. The public website and administration share one Composer package, business code, database, and files. They have independent document roots and route boundaries.
 
 - `apps/web/public/` and `apps/backoffice/public/`: thin HTTP entry points. `src/Core/Router.php` owns the route inventory and dispatch.
-- `src/`: PSR-4 classes under `Amea\`, including `Controller/`, `Service/`, `Repository/`, `Model/`, `Command/`, `Migration/`, `Storage/`, `Config/`, and `Core/`.
+- `src/`: PSR-4 classes under `Amea\`, including `Cache/`, `Controller/`, `Service/`, `Repository/`, `Model/`, `Command/`, `Migration/`, `Storage/`, `Config/`, and `Core/`.
 - `scripts/`: thin CLI entry points backed by classes in `src/Command/`, plus `scripts/stellar/` for native split hosting packaging, verification, and atomic release deployment.
 - `templates/`: Twig views and HTML email templates. `assets/` contains CSS, vanilla JavaScript and images.
 - `tests/`: PHPUnit suites, standalone regressions, and HTTP/browser rehearsals.
@@ -25,9 +25,11 @@ Place new classes in `src/` following PSR-4. Use `Amea\Core\Container` for the s
 
 - `composer install`: install locked PHP dependencies, including development tools.
 - `php scripts/migrate.php migrate`: initialize or migrate the explicitly selected database; export its `DB_*` connection variables first.
-- `docker compose up -d --build --remove-orphans`: start the local Docker stack. See [local Docker setup](docs/testing/README.md#local-docker-stack) for URLs and certificate setup.
+- `docker compose up -d --build --remove-orphans`: start the local Docker stack. See [local Docker setup](README.md#local-docker-setup) for URLs and certificate setup.
 - `./vendor/bin/phpunit`: run Unit and Integration suites from `phpunit.xml`.
 - `php tests/test_oop_unit.php`: run a standalone regression script; CI also runs `test_oop_integration.php`, `test_permissions_unit.php`, and `test_password_reset_security.php`.
+- `node --test tests/js/*.test.mjs`: run JavaScript regressions.
+- `python3 tests/http/baseline.py`: run an isolated HTTP journey (`split-routes.py`, `staff-login.py`, `tokens.py`, `internals.py`, `permissions.py`, `write-gate.py`, `caching.py`, `stellar-split.py` also run in CI).
 - `php -l path/to/file.php`: check changed PHP syntax.
 - `docker compose -f compose.dokploy.yml build web backoffice`: build the separate PHP 8.5 Apache application targets with the required deployment environment configured. Building is distinct from deployment approval.
 
@@ -41,7 +43,13 @@ First visit always renders in light mode regardless of the operating-system them
 
 ## Testing Guidelines
 
-For migration qualification, focused browser checks, or stable inputs for both review axes, see [testing and rehearsal](docs/testing/README.md).
+See [Tests](README.md#tests) for the full local and CI test inventory. Key qualification and review commands:
+
+- **Migration qualification**: fetch `origin/main`, then run `python3 tests/check-migration-versions.py origin/main` and `bash tests/apps/doctrine-compose.sh`. If the version check flags competing additions, integrate the target and renumber the unpublished migration before running the Compose rehearsal.
+- **Review inputs**: run `bash tests/review-snapshot.sh <base-ref>` from the task worktree to capture a deterministic snapshot for Standards and Spec reviewers.
+- **Cache changes**: run `./vendor/bin/phpunit --colors=never tests/Unit/Cache tests/Integration/Storage/WriteGateTest.php`, `python3 tests/http/caching.py`, and `AMEA_SKIP_BROWSER=1 AMEA_PUBLIC_PORT=28443 AMEA_STAFF_PORT=29443 bash tests/apps/run.sh`.
+- **Communications & consent**: run `./vendor/bin/phpunit --filter 'QuotaReleaseDoesNotRequeueCancelledRecipients|RetryCannotReopenCancelledCampaignWithAbandonedClaims'` and `AMEA_BROWSER_SCOPE=tools bash tests/apps/run.sh`.
+- **Storage contracts**: run `bash tests/storage/run.sh`.
 
 Use PHPUnit 11 with `*Test.php` files under `tests/Unit/` or `tests/Integration/`; standalone checks use `test_*.php`. Existing tests use SQLite fixtures. Add regression coverage for changed behavior. No numeric coverage threshold is configured. Run relevant suites and the CI command set before requesting final review. SQLite-backed tests do not require MySQL. Keep all GitHub Actions workflows in `.github/workflows/ci.yml`; consult that file for actual triggers.
 
