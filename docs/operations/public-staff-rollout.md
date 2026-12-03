@@ -1,6 +1,6 @@
 # Public/staff rollout and rollback
 
-This is an unexecuted production procedure. Reproduce the isolated rehearsal using the [testing guide](../../README.md#tests). Production, DNS, real SMTP, actual backups and external restoration require explicit approval; no such actions were performed.
+This is an unexecuted production procedure. Reproduce the isolated rehearsal using the [testing guidelines](../../AGENTS.md#testing-guidelines). Production, DNS, real SMTP, actual backups and external restoration require explicit approval; no such actions were performed.
 
 ## Canonical deployment configuration
 
