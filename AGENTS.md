@@ -30,7 +30,7 @@ Place new classes in `src/` following PSR-4. Use `Amea\Core\Container` for the s
 - `php tests/test_oop_unit.php`: run a standalone regression script; CI also runs `test_oop_integration.php`, `test_permissions_unit.php`, and `test_password_reset_security.php`.
 - `node --test tests/js/*.test.mjs`: run JavaScript regressions.
 - `python3 tests/http/baseline.py`: run an isolated HTTP journey (`split-routes.py`, `staff-login.py`, `tokens.py`, `internals.py`, `permissions.py`, `write-gate.py`, `caching.py`, `stellar-split.py` also run in CI).
-- `php -l path/to/file.php`: check changed PHP syntax.
+- `find src apps scripts tests config -type f -name '*.php' -print0 | xargs -0 -n1 php -l`, `bash -n scripts/stellar/deploy.sh`, and `bash -n scripts/stellar/publish.sh`: check PHP and Stellar shell syntax.
 - `docker compose -f compose.dokploy.yml build web backoffice`: build the separate PHP 8.5 Apache application targets with the required deployment environment configured. Building is distinct from deployment approval.
 
 ## Coding Style & Naming Conventions
@@ -43,13 +43,21 @@ First visit always renders in light mode regardless of the operating-system them
 
 ## Testing Guidelines
 
-See [Tests](README.md#tests) for the full local and CI test inventory. Key qualification and review commands:
+All PHPUnit, standalone PHP, JS, and HTTP suites use disposable SQLite in-memory/temp fixtures and synthetic accounts/storage/mail (`APP_ENV=test`); they do not require MySQL or secrets, and do not qualify production, DNS, or real SMTP.
 
+- **Full CI & local regression commands**:
+  - PHPUnit & standalone PHP: `./vendor/bin/phpunit --colors=never`, `php tests/test_permissions_unit.php`, `php tests/test_oop_unit.php`, `php tests/test_oop_integration.php`, `php tests/test_password_reset_security.php`.
+  - JavaScript: `node --test tests/js/*.test.mjs`.
+  - Isolated HTTP journeys: `python3 tests/http/{split-routes,baseline,staff-login,tokens,internals,permissions,write-gate,caching,stellar-split}.py`.
+  - Optional fresh-profile Chrome checks (Node 22+ and Chrome; `CHROME_BIN` overrides binary): `AMEA_BROWSER_CHECK=1 AMEA_REGISTRATION_BROWSER=1 python3 tests/http/baseline.py`, `AMEA_BROWSER_CHECK=1 python3 tests/http/tokens.py`, `python3 tests/http/theme.py`, `python3 tests/http/journal-browser.py --seed`.
+- **Storage & Docker/Doctrine rehearsals**:
+  - Disposable S3/R2 contract & cutover: `bash tests/storage/run.sh` (see [object storage tests](docs/operations/object-storage.md#disposable-backend-tests)).
+  - Doctrine MariaDB 10.11 & Compose startup gates: `bash tests/apps/doctrine-compose.sh`.
+  - Full two-host HTTPS/MySQL, jobs, recovery, and Chrome rehearsal (requires free ports `28443`/`29443` and `18448`/`19448`): `AMEA_REHEARSAL_PROJECT=amea-ui-test AMEA_PUBLIC_PORT=28443 AMEA_STAFF_PORT=29443 AMEA_SCREENSHOT_DIR=/tmp/amea-rehearsal-screenshots bash tests/apps/run.sh` (use `AMEA_BROWSER_SCOPE=tools` for CI scope, or `AMEA_SKIP_BROWSER=1` for cache-only Apache checks).
 - **Migration qualification**: fetch `origin/main`, then run `python3 tests/check-migration-versions.py origin/main` and `bash tests/apps/doctrine-compose.sh`. If the version check flags competing additions, integrate the target and renumber the unpublished migration before running the Compose rehearsal.
 - **Review inputs**: run `bash tests/review-snapshot.sh <base-ref>` from the task worktree to capture a deterministic snapshot for Standards and Spec reviewers.
 - **Cache changes**: run `./vendor/bin/phpunit --colors=never tests/Unit/Cache tests/Integration/Storage/WriteGateTest.php`, `python3 tests/http/caching.py`, and `AMEA_SKIP_BROWSER=1 AMEA_PUBLIC_PORT=28443 AMEA_STAFF_PORT=29443 bash tests/apps/run.sh`.
 - **Communications & consent**: run `./vendor/bin/phpunit --filter 'QuotaReleaseDoesNotRequeueCancelledRecipients|RetryCannotReopenCancelledCampaignWithAbandonedClaims'` and `AMEA_BROWSER_SCOPE=tools bash tests/apps/run.sh`.
-- **Storage contracts**: run `bash tests/storage/run.sh`.
 
 Use PHPUnit 11 with `*Test.php` files under `tests/Unit/` or `tests/Integration/`; standalone checks use `test_*.php`. Existing tests use SQLite fixtures. Add regression coverage for changed behavior. No numeric coverage threshold is configured. Run relevant suites and the CI command set before requesting final review. SQLite-backed tests do not require MySQL. Keep all GitHub Actions workflows in `.github/workflows/ci.yml`; consult that file for actual triggers.
 

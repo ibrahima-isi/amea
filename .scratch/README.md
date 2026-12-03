@@ -6,7 +6,6 @@ Active efforts and their remaining work are listed below. Triage status is separ
 | --- | --- | --- |
 | [Member communications & Consent/RGPD](member-communications/spec.md) | [completion.md](member-communications/completion.md) | Tickets 01–05 implemented and locally qualified. |
 | [Portable object storage](object-storage/spec.md) | [completion.md](object-storage/completion.md) | Tickets 01–05 complete. [Ticket 06](object-storage/issues/06-production-transition.md) records the live [Stellar cutover](../docs/operations/stellar-production-transition.md) and authenticated download verification; only the first scheduled 03:00 Dakar backup (`2026-11-28`) and purge ordering remain pending. |
-| [Association-journal browser acceptance](association-journal/issues/04-integrated-qualification.md) | [completion.md](association-journal/completion.md) | `ready-for-human` — user-deferred browser QA ([checklist](association-journal/browser-qa.md)). |
 | [AMEA interface refresh](shadcn-ui/spec.md) | [completion.md](shadcn-ui/completion.md) | Review and delivery tracked in PR #73. |
 | [Orphan-test triage](chores/triage-orphan-tests/spec.md) | — | `needs-triage` — classify remaining standalone scripts under `tests/`. |
 
@@ -24,6 +23,6 @@ Completed feature directories are removed from `.scratch/` once closed; full his
 | Descriptive CI check names | PR #33 merged (`94ac98e`) | [Record at `27960e3`](https://github.com/ibrahima-isi/amea/blob/27960e331b2afb70ae999df742a16417991932c5/.scratch/ci-job-names/completion.md) |
 | Earlier tracker cleanup | PR #32 merged (`5729ab6`) | [Record at `6861587`](https://github.com/ibrahima-isi/amea/blob/6861587753a4fc6fd2551d7f8b9c766ad3135ee6/.scratch/tracker-cleanup/completion.md) |
 | English convention, canonical instructions and light default | PRs #23–#28 merged | [Record at `fdafa3b`](https://github.com/ibrahima-isi/amea/blob/fdafa3b81a5e26c9fc6948bec228205679368ee3/.scratch/english-policy-light-default/completion.md) |
-| Association journal implementation (tickets 01–03) | PRs #18, #20 merged | [Record at `fdafa3b`](https://github.com/ibrahima-isi/amea/blob/fdafa3b81a5e26c9fc6948bec228205679368ee3/.scratch/association-journal/completion.md) |
+| Association journal (tickets 01–04) | PRs #18, #20 merged; ticket 04 browser QA completed on disposable fixture | [Record at `fdafa3b`](https://github.com/ibrahima-isi/amea/blob/fdafa3b81a5e26c9fc6948bec228205679368ee3/.scratch/association-journal/completion.md) |
 | Deployment Compose consolidation | PR #22 merged | [Record at `fdafa3b`](https://github.com/ibrahima-isi/amea/blob/fdafa3b81a5e26c9fc6948bec228205679368ee3/.scratch/deployment-compose-consolidation/completion.md) |
 | Repository cleanup | PR #19 merged | [Record at `fdafa3b`](https://github.com/ibrahima-isi/amea/blob/fdafa3b81a5e26c9fc6948bec228205679368ee3/.scratch/repository-cleanup/issues/01-remove-obsolete-artifacts.md) |
