@@ -4,7 +4,7 @@ Active efforts and their remaining work are listed below. Triage status is separ
 
 | Active effort | Completion checklist | Status / remaining work |
 | --- | --- | --- |
-| [Orphan-test triage](chores/triage-orphan-tests/spec.md) | — | `needs-triage` — classify remaining standalone scripts under `tests/`. |
+| _None_ | — | No active efforts. |
 
 ## Completed work retained in Git
 
@@ -12,6 +12,7 @@ Completed feature directories are removed from `.scratch/` once closed; full his
 
 | Completed effort | Verified delivery | Preserved record |
 | --- | --- | --- |
+| Orphan-test triage | Obsolete root-PHP scripts removed; `test_document_reconcile.php` & `test_kyc_schema.php` wired into CI | [Record at `0e88591`](https://github.com/ibrahima-isi/amea/blob/0e88591e2b2c01e055fb5bbea171a967866639b7/.scratch/chores/triage-orphan-tests/spec.md) |
 | Portable object storage (tickets 01–06) | Cutover deployed (`prod-9211d99`, `prod-572f9d8`), live downloads & scheduled 03:00 backups confirmed ([stellar-production-transition.md](../docs/operations/stellar-production-transition.md)) | [Record at `53bfa3a`](https://github.com/ibrahima-isi/amea/blob/53bfa3ae23d438f7cb6e039efff541d6818ec688/.scratch/object-storage/completion.md) |
 | AMEA interface refresh (tickets 01–03) | PR #73 merged (`ccce500`) | [Record at `b5aeefe`](https://github.com/ibrahima-isi/amea/blob/b5aeefecd78e0ce86c51ad954b55f8777df3119e/.scratch/shadcn-ui/completion.md) |
 | Member communications & Consent/RGPD (tickets 01–05) | Delivered (`e296472`) and locally qualified | [Record at `e296472`](https://github.com/ibrahima-isi/amea/blob/e296472fbedae291b3ed42d9ccecb8ea90e0bcb5/.scratch/member-communications/completion.md) |
