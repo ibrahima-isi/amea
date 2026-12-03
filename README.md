@@ -55,7 +55,7 @@ docker compose up -d --build --remove-orphans
 docker compose logs migrate
 ```
 
-Open the public website at `https://web.localhost:8000` and staff login at `https://backoffice.localhost:8090/login.php`. Follow the [local Docker setup](docs/testing/README.md#local-docker-stack) to trust the local HTTPS certificate and handle existing databases.
+Open the public website at `https://web.localhost:8000` and staff login at `https://backoffice.localhost:8090/login.php`. See [Local Docker setup](#local-docker-setup) below to trust the local HTTPS certificate and handle existing databases.
 
 On a fresh database, generate a password hash with PHP's `password_hash()` and create the first staff administrator. Open the database client with `docker compose exec db mariadb -uamea -p amea_db` using the database user and name from your `.env`.
 
@@ -81,30 +81,50 @@ APP_ENV=local
 
 The local stack suppresses real mail with `APP_ENV=local`. Deployment environment settings are documented in the [rollout guide](docs/operations/public-staff-rollout.md).
 
+### Local Docker setup
+
+`compose.yml` mirrors `compose.dokploy.yml` locally (PHP 8.5.12 targets, MariaDB 10.11, and the one-shot `migrate` step) and adds Caddy for HTTPS, which `Secure` session cookies and `https`-only origin checks require. MariaDB listens on `127.0.0.1:3306`.
+
+Caddy signs `https://web.localhost:8000` and `https://backoffice.localhost:8090` (`WEB_APP_URL` / `BACKOFFICE_APP_URL`) with its own local CA. To trust that CA on macOS:
+
+```sh
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ./caddy-root.crt
+rm ./caddy-root.crt
+```
+
+Before starting against an existing database volume, stop writers and complete [verified enrollment](docs/operations/doctrine-enrollment.md). Use `docker compose run --rm migrate php scripts/migrate.php status` to inspect the migration ledger, and follow [migration recovery](docs/operations/migration-recovery.md) before retrying interrupted schema changes.
+
 ## Project structure
 
 ```text
 amea/
 ├── composer.json                    # Shared dependencies and PSR-4 mapping
+├── schema.sql                       # Canonical database schema
+├── compose.yml                      # Local Docker Compose stack (with Caddy HTTPS)
+├── compose.dokploy.yml              # Dokploy production Compose stack
 ├── apps/web/public/index.php        # Public website entry point
 ├── apps/backoffice/public/index.php # Administration entry point
 ├── src/
-│   ├── Core/                        # Routing, sessions and Twig
 │   ├── Cache/                       # Cloudflare HTTP/Purge caching and atomic origin AppCache
+│   ├── Command/                     # Job and migration commands
 │   ├── Config/                      # Environment and PDO setup
 │   ├── Controller/                  # HTTP request handling
-│   ├── Service/                     # Business behavior
+│   ├── Core/                        # Routing, sessions, CSRF, and Twig
+│   ├── Migration/                   # Doctrine migration runtime and versions
 │   ├── Model/                       # Domain objects
 │   ├── Repository/                  # PDO queries
-│   ├── Command/                     # Job and migration commands
-│   ├── Migration/                   # Doctrine migration runtime and versions
+│   ├── Service/                     # Business behavior
 │   └── Storage/                     # Local and S3/R2 storage backends, migration & recovery
 ├── scripts/                         # Thin CLI entry scripts and native Stellar release tooling (`scripts/stellar/`)
+├── docker/                          # Dockerfiles, Apache config, and local Caddyfile
+├── docs/                            # ADRs, operations guides, and email queue docs
+├── database/                        # Initial database SQL fixture
 ├── config/database.php              # Historical migration adapter
 ├── migrations/                      # Historical migration sources
 ├── templates/                       # Twig views and HTML email templates
 ├── assets/                          # Shared public static files
-└── tests/                           # Regression suites and disposable rehearsals
+└── tests/                           # PHPUnit, JS, HTTP, storage, and Docker rehearsals
 ```
 
 Member uploads, storage, and logs are mounted outside both document roots.
@@ -158,6 +178,9 @@ Member uploads, storage, and logs are mounted outside both document roots.
 | `password_resets` | Password reset tokens |
 | `file_operations` | Durable object-storage deletion and reconciliation ledger |
 | `member_file_lock` | Serialization lock for member file mutations and cleanup |
+| `communications` | Bulk member communication campaigns |
+| `communication_recipients` | Per-member delivery tracking for communication campaigns |
+| `mail_daily_usage` | Daily transactional and bulk email quota counter |
 
 ### Migrations
 
@@ -248,7 +271,58 @@ Registration (`register.php`) and staff editing (`edit-student.php`) forms are a
 
 ## Tests
 
-Commands and limitations are documented in the [testing guide](docs/testing/README.md).
+Install locked dependencies with `composer install`. The PHPUnit, standalone PHP, JS, and HTTP suites use disposable SQLite in-memory/temp fixtures and require no MySQL server or secrets.
+
+### Unit, integration, JS, and static checks
+
+```sh
+./vendor/bin/phpunit --colors=never
+php tests/test_permissions_unit.php
+php tests/test_oop_unit.php
+php tests/test_oop_integration.php
+php tests/test_password_reset_security.php
+node --test tests/js/*.test.mjs
+find src apps scripts tests config -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+bash -n scripts/stellar/deploy.sh
+bash -n scripts/stellar/publish.sh
+```
+
+### Isolated HTTP and browser checks
+
+The HTTP runners copy application code into a fresh OS temporary directory (omitting `.env`, uploads, and sessions) and start ephemeral loopback PHP servers:
+
+```sh
+python3 tests/http/split-routes.py
+python3 tests/http/baseline.py
+python3 tests/http/staff-login.py
+python3 tests/http/tokens.py
+python3 tests/http/internals.py
+python3 tests/http/permissions.py
+python3 tests/http/write-gate.py
+python3 tests/http/caching.py
+python3 tests/http/stellar-split.py
+```
+
+Optional fresh-profile headless Chrome checks require Node 22+ and Chrome (`CHROME_BIN` overrides the binary path):
+
+```sh
+AMEA_BROWSER_CHECK=1 AMEA_REGISTRATION_BROWSER=1 python3 tests/http/baseline.py
+AMEA_BROWSER_CHECK=1 python3 tests/http/tokens.py
+python3 tests/http/theme.py
+python3 tests/http/journal-browser.py --seed
+```
+
+### Storage and Docker/Doctrine rehearsals
+
+- **Disposable S3/R2 storage contract & cutover**: `bash tests/storage/run.sh` (see [object storage tests](docs/operations/object-storage.md#disposable-backend-tests)).
+- **Doctrine MariaDB 10.11 & Compose startup gates**: `bash tests/apps/doctrine-compose.sh`.
+- **Full two-host HTTPS/MySQL, jobs, recovery, and Chrome rehearsal** (requires free ports `28443`/`29443` and `18448`/`19448`):
+  ```sh
+  AMEA_REHEARSAL_PROJECT=amea-ui-test AMEA_PUBLIC_PORT=28443 AMEA_STAFF_PORT=29443 AMEA_SCREENSHOT_DIR=/tmp/amea-rehearsal-screenshots bash tests/apps/run.sh
+  ```
+  Use `AMEA_BROWSER_SCOPE=tools` to match the CI `system-tests` scope, or `AMEA_SKIP_BROWSER=1` for cache-only Apache checks.
+
+These disposable suites use synthetic accounts, storage, and mail (`APP_ENV=test`); they do not qualify production, DNS, or real SMTP.
 
 ---
 
