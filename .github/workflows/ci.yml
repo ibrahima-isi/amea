@@ -112,6 +112,8 @@ jobs:
           php tests/test_oop_unit.php
           php tests/test_oop_integration.php
           php tests/test_password_reset_security.php
+          php tests/test_document_reconcile.php
+          php tests/test_kyc_schema.php
           ./vendor/bin/phpunit --colors=never
 
       - name: Run isolated HTTP journeys

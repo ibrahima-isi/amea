@@ -46,7 +46,7 @@ First visit always renders in light mode regardless of the operating-system them
 All PHPUnit, standalone PHP, JS, and HTTP suites use disposable SQLite in-memory/temp fixtures and synthetic accounts/storage/mail (`APP_ENV=test`); they do not require MySQL or secrets, and do not qualify production, DNS, or real SMTP.
 
 - **Full CI & local regression commands**:
-  - PHPUnit & standalone PHP: `./vendor/bin/phpunit --colors=never`, `php tests/test_permissions_unit.php`, `php tests/test_oop_unit.php`, `php tests/test_oop_integration.php`, `php tests/test_password_reset_security.php`.
+  - PHPUnit & standalone PHP: `./vendor/bin/phpunit --colors=never`, `php tests/test_permissions_unit.php`, `php tests/test_oop_unit.php`, `php tests/test_oop_integration.php`, `php tests/test_password_reset_security.php`, `php tests/test_document_reconcile.php`, `php tests/test_kyc_schema.php`.
   - JavaScript: `node --test tests/js/*.test.mjs`.
   - Isolated HTTP journeys: `python3 tests/http/{split-routes,baseline,staff-login,tokens,internals,permissions,write-gate,caching,stellar-split}.py`.
   - Optional fresh-profile Chrome checks (Node 22+ and Chrome; `CHROME_BIN` overrides binary): `AMEA_BROWSER_CHECK=1 AMEA_REGISTRATION_BROWSER=1 python3 tests/http/baseline.py`, `AMEA_BROWSER_CHECK=1 python3 tests/http/tokens.py`, `python3 tests/http/theme.py`, `python3 tests/http/journal-browser.py --seed`.
