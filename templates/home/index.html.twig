@@ -2,33 +2,35 @@
 {% block title %}AEESGS — Guinéens au Sénégal{% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="{{ asset('assets/css/journal.css') }}">{% endblock %}
 {% block body %}
-<section class="community-hero public-container">
-    <div class="hero-intro">
-        <p class="community-location"><span class="guinea-colors" aria-hidden="true"><i></i><i></i><i></i></span> Guinéens au Sénégal</p>
-        <h1>Loin de chez soi.<br>Jamais seuls.</h1>
-        <p class="hero-lead">Des rencontres, des repères et de l’entraide pour les élèves, étudiants et stagiaires guinéens au Sénégal.</p>
-        <p>Cette plateforme permet aux élèves, étudiants et stagiaires guinéens résidant au Sénégal de s'enregistrer afin de faciliter la communication, l'entraide et la coordination des activités communautaires.</p>
-        <a href="register.php" class="public-button">S’enregistrer <span aria-hidden="true">↗</span></a>
-        <small class="hero-note">Enregistrez-vous auprès de l’AEESGS.</small>
-    </div>
-    <div class="community-gallery" role="region" aria-roledescription="carrousel" aria-label="La vie de notre communauté" data-community-carousel>
-        {% for image in slider_images %}
-        <figure class="community-slide" role="group" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ slider_images|length }}" {% if not loop.first %}hidden{% endif %}>
-            <img src="{{ image.image_path }}" alt="{{ image.caption ?: 'La communauté AEESGS' }}" width="960" height="1080" {% if not loop.first %}loading="lazy"{% endif %}>
-            <figcaption><span>La vie de notre communauté</span>{% if image.caption %}<p>{{ image.caption }}</p>{% endif %}</figcaption>
-        </figure>
-        {% else %}
-        <div class="community-empty">{% if public_logo_available %}<img src="{{ asset('assets/img/logo.png') }}" alt="" width="960" height="677">{% else %}<strong class="empty-brand">AEESGS</strong>{% endif %}<p>Élèves, étudiants et stagiaires guinéens au Sénégal</p><span>La vie de notre communauté, bientôt en images.</span></div>
-        {% endfor %}
-        {% if slider_images|length > 1 %}
-        <div class="gallery-controls" hidden>
-            <button type="button" data-carousel-prev aria-label="Photo précédente">←</button>
-            <span data-carousel-count aria-live="off">1 / {{ slider_images|length }}</span>
-            <button type="button" data-carousel-next aria-label="Photo suivante">→</button>
-            <button type="button" data-carousel-pause aria-pressed="false">Mettre en pause</button>
+<section class="community-hero-section">
+    <div class="community-hero public-container">
+        <div class="hero-intro">
+            <p class="community-location"><span class="guinea-colors" aria-hidden="true"><i></i><i></i><i></i></span> Guinéens au Sénégal</p>
+            <h1>Loin de chez soi.<br>Jamais seuls.</h1>
+            <p class="hero-lead">Des rencontres, des repères et de l’entraide pour les élèves, étudiants et stagiaires guinéens au Sénégal.</p>
+            <p>Cette plateforme permet aux élèves, étudiants et stagiaires guinéens résidant au Sénégal de s'enregistrer afin de faciliter la communication, l'entraide et la coordination des activités communautaires.</p>
+            <a href="register.php" class="public-button">S’enregistrer <span aria-hidden="true">↗</span></a>
+            <small class="hero-note">Enregistrez-vous auprès de l’AEESGS.</small>
         </div>
-        <p class="carousel-announcement sr-only" aria-live="polite" aria-atomic="true"></p>
-        {% endif %}
+        <div class="community-gallery" role="region" aria-roledescription="carrousel" aria-label="La vie de notre communauté" data-community-carousel>
+            {% for image in slider_images %}
+            <figure class="community-slide" role="group" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ slider_images|length }}" {% if not loop.first %}hidden{% endif %}>
+                <img src="{{ image.image_path }}" alt="{{ image.caption ?: 'La communauté AEESGS' }}" width="960" height="1080" {% if not loop.first %}loading="lazy"{% endif %}>
+                <figcaption><span>La vie de notre communauté</span>{% if image.caption %}<p>{{ image.caption }}</p>{% endif %}</figcaption>
+            </figure>
+            {% else %}
+            <div class="community-empty">{% if public_logo_available %}<img src="{{ asset('assets/img/logo.png') }}" alt="" width="960" height="677">{% else %}<strong class="empty-brand">AEESGS</strong>{% endif %}<p>Élèves, étudiants et stagiaires guinéens au Sénégal</p><span>La vie de notre communauté, bientôt en images.</span></div>
+            {% endfor %}
+            {% if slider_images|length > 1 %}
+            <div class="gallery-controls" hidden>
+                <button type="button" data-carousel-prev aria-label="Photo précédente">←</button>
+                <span data-carousel-count aria-live="off">1 / {{ slider_images|length }}</span>
+                <button type="button" data-carousel-next aria-label="Photo suivante">→</button>
+                <button type="button" data-carousel-pause aria-pressed="false">Mettre en pause</button>
+            </div>
+            <p class="carousel-announcement sr-only" aria-live="polite" aria-atomic="true"></p>
+            {% endif %}
+        </div>
     </div>
 </section>
 <section id="association" class="association-section">
