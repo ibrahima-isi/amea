@@ -17,11 +17,11 @@ with disposable_apps('public', 'staff') as (public, admin):
     token = csrf(member, '/register.php')
     status, headers, _ = request(member, '/register.php', {'csrf_token': 'invalid'})
     check(status == 302 and headers.get('Location') == 'register.php', 'registration rejects invalid CSRF')
-    status, headers, _ = request(member, '/register.php', {'csrf_token': token, 'last_name': 'Retained <name>', 'first_name': 'Aminata', 'phone': '123', 'birth_date': 'invalid date'})
+    status, headers, _ = request(member, '/register.php', {'csrf_token': token, 'last_name': 'Retained <name>', 'first_name': 'Aminata', 'phone': '123', 'email': 'aissatouaeesgs.org', 'birth_date': 'invalid date'})
     status, _, invalid = request(member, '/register.php')
     check(status == 200 and b'Retained &lt;name&gt;' in invalid and b'is-invalid' in invalid, 'validation retains and escapes valid input alongside errors')
-    check(b'Invalid phone number (9 digits expected).' in invalid and b'Minimum age is 15 years old.' in invalid,
-          'member submission reports invalid phone and birth date')
+    check(b'Invalid phone number (9 digits expected).' in invalid and b'Minimum age is 15 years old.' in invalid and b'Veuillez entrer une adresse email valide.' in invalid,
+          'member submission reports invalid phone, email, and birth date')
     status, _, countries = request(member, '/assets/json/countries.json')
     check(status == 200 and len(json.loads(countries)) > 1, 'nationalities enhancement receives real countries JSON')
     rejected = dict(csrf_token=token, last_name='UploadFixture', first_name='Aminata', gender='Féminin', status='ETUDIANT', phone='771234569', email='upload@example.invalid', consent_privacy='1')
@@ -52,6 +52,11 @@ with disposable_apps('public', 'staff') as (public, admin):
     check(status == 302 and headers.get('Location') == 'dashboard.php', 'staff can sign in')
     status, _, edit = admin.request(staff, '/edit-student.php?id=1')
     check(status == 200 and all(('name="' + field + '"').encode() in edit for field in ['last_name', 'first_name', 'gender', 'status', 'phone', 'email', 'nationalities']), 'staff editing retains aligned member field identities')
+    edit_token = admin.csrf(staff, '/edit-student.php?id=1')
+    status, headers, _ = admin.request(staff, '/edit-student.php?id=1', dict(csrf_token=edit_token, last_name='Fixture', first_name='Aminata', gender='Féminin', status='ETUDIANT', phone='771234567', email='aissatouaeesgs.org'))
+    check(status == 302 and headers.get('Location') == 'edit-student.php?id=1', 'staff editing rejects invalid email')
+    status, _, edit_invalid = admin.request(staff, '/edit-student.php?id=1')
+    check(status == 200 and b'Veuillez entrer une adresse email valide.' in edit_invalid, 'staff editing renders email validation error')
     status, headers, body = admin.request(staff, '/download.php?id=1&type=identite')
     check(status == 200 and b'Safe synthetic document' in body and headers.get('Cache-Control') == 'private, no-store', 'authorized staff downloads persisted document')
     if os.environ.get('AMEA_REGISTRATION_BROWSER') == '1':

@@ -142,6 +142,7 @@
                      id="email" name="email"
                      value="{{ formData.email|default('') }}"
                      placeholder="nom.prenom@exemple.com"
+                     maxlength="100"
                      required>
               <div class="text-danger">{{ errors.email|default('') }}</div>
             </div>
@@ -401,5 +402,5 @@
 })();
 </script>
 <script src="{{ asset('assets/js/tagify.min.js') }}"></script>
-<script src="{{ asset('assets/js/edit-student.js') }}"></script>
+<script src="{{ asset('assets/js/student-form.js') }}"></script>
 {% endblock %}
