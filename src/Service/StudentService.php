@@ -10,6 +10,8 @@ use Exception;
 
 class StudentService
 {
+    public const EMAIL_MAX_LENGTH = 100;
+
     public function __construct(
         private StudentRepository $studentRepo,
         private FileUploader $fileUploader
@@ -67,12 +69,18 @@ class StudentService
         }
 
         foreach ($required as $f => $m) {
-            if (empty($input[$f])) $errors[$f] = $m;
+            if ($input[$f] === '' || $input[$f] === 0 || $input[$f] === null) {
+                $errors[$f] = $m;
+            }
         }
 
-        // 3. Uniqueness
-        if (!empty($input['email']) && $this->studentRepo->existsByEmail($input['email'], $excludeId)) {
-            $errors['email'] = 'This email is already in use.';
+        // 3. Email format & uniqueness
+        if ($input['email'] !== '') {
+            if (!self::isValidEmail($input['email'])) {
+                $errors['email'] = 'Veuillez entrer une adresse email valide.';
+            } elseif ($this->studentRepo->existsByEmail($input['email'], $excludeId)) {
+                $errors['email'] = 'This email is already in use.';
+            }
         }
         if (!empty($input['phone']) && $this->studentRepo->existsByPhone($input['phone'], $excludeId)) {
             $errors['phone'] = 'This phone number is already in use.';
@@ -165,6 +173,16 @@ class StudentService
                 'consent_privacy' => $input['consent_privacy']
             ]
         ];
+    }
+
+    public static function isValidEmail(string $email): bool
+    {
+        $trimmed = trim($email);
+        if ($trimmed === '' || strlen($trimmed) > self::EMAIL_MAX_LENGTH || preg_match('/[\r\n]/', $trimmed) === 1) {
+            return false;
+        }
+
+        return filter_var($trimmed, FILTER_VALIDATE_EMAIL) !== false;
     }
 
     private function calculateAge(string $birthDate): int

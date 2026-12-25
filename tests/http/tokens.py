@@ -19,10 +19,11 @@ with disposable_apps('public', 'staff', extra_fixtures=('token-fixture.php',)) a
     token = csrf(member, correction)
     status, headers, _ = request(member, correction, {'csrf_token': 'invalid'})
     check(status == 302 and headers.get('Location') == correction[1:], 'correction rejects invalid CSRF without consuming token')
-    payload = dict(csrf_token=token, last_name='Retained', first_name='Aminata', gender='Féminin', status='ETUDIANT', phone='', email='a@example.invalid')
+    payload = dict(csrf_token=token, last_name='Retained', first_name='Aminata', gender='Féminin', status='ETUDIANT', phone='', email='aissatouaeesgs.org')
     request(member, correction, payload)
     status, _, body = request(member, correction)
-    check(status == 200 and b'value="Retained"' in body and b'is-invalid' in body, 'correction validation retains entered data and exposes field errors')
+    check(status == 200 and b'value="Retained"' in body and b'is-invalid' in body and b'Veuillez entrer une adresse email valide.' in body, 'correction validation retains entered data and exposes email and phone errors')
+    payload['email'] = 'a@example.invalid'
     for bad in ['', 'z' * 64, 'b' * 64, 'c' * 64, 'd' * 64]:
         status, headers, body = request(stranger, '/kyc-correction.php?token=' + bad)
         check(status == 302 and headers.get('Location') == '/', 'invalid, revoked, deleted or ineligible correction fails safely: ' + bad[:1])

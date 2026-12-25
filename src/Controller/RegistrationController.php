@@ -193,9 +193,15 @@ class RegistrationController extends BaseController
 
         $dbData = $pending['db_data'];
 
-        // Final uniqueness guard: another registration may have taken the same
-        // email/phone while this one sat on the review page. Send them back to edit.
-        if (!empty($dbData['email']) && $this->studentRepo->existsByEmail($dbData['email'])) {
+        // Final email & uniqueness guards: protect against stale staged sessions
+        // or another registration taking the same email/phone before confirm.
+        if (empty($dbData['email']) || !StudentService::isValidEmail((string)$dbData['email'])) {
+            $_SESSION['form_errors'] = ['email' => 'Veuillez entrer une adresse email valide.'];
+            $this->flash->add('error', 'Veuillez entrer une adresse email valide.');
+            $this->redirect('register.php');
+            return;
+        }
+        if ($this->studentRepo->existsByEmail($dbData['email'])) {
             $_SESSION['form_errors'] = ['email' => 'Cet email est déjà utilisé.'];
             $this->flash->add('error', 'Cet email est déjà utilisé. Veuillez corriger vos informations.');
             $this->redirect('register.php');

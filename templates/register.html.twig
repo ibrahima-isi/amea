@@ -163,6 +163,7 @@
                         name="email"
                         value="{{ formData.email }}"
                         placeholder="nom.prenom@exemple.com"
+                        maxlength="100"
                         required
                       />
                       <div class="text-danger">{{ errors.email }}</div>
@@ -379,5 +380,5 @@
     <script src="https://npmcdn.com/flatpickr/dist/l10n/fr.js"></script>
     <script src="{{ asset('assets/js/tagify.min.js') }}"></script>
     <script src="{{ asset('assets/js/main.js') }}"></script>
-    <script src="{{ asset('assets/js/register.js') }}"></script>
+    <script src="{{ asset('assets/js/student-form.js') }}"></script>
 {% endblock %}
